@@ -15,9 +15,12 @@ const base = (
 ).replace(/\/+$/, "");
 ---
 
-<script is:inline define:vars={{ base }}>
+<script is:inline data-events-base={base}>
   (function () {
-    var BASE = base;
+    // The feed base URL is passed through a data attribute rather than
+    // define:vars, so the type checker can see where it comes from.
+    var script = document.currentScript;
+    var BASE = (script && script.dataset.eventsBase) || "";
 
     function esc(s) {
       return String(s == null ? "" : s)
@@ -146,17 +149,14 @@ const base = (
       return wrap.firstElementChild;
     }
 
-    function fetchUpcoming() {
-      return fetch(BASE + "/events.json", { credentials: "omit" })
-        .then(function (r) {
-          return r.ok ? r.json() : [];
-        })
-        .then(function (list) {
-          return Array.isArray(list) ? list : [];
-        })
-        .catch(function () {
-          return [];
-        });
+    async function fetchUpcoming() {
+      try {
+        var r = await fetch(BASE + "/events.json", { credentials: "omit" });
+        var list = r.ok ? await r.json() : [];
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
     }
 
     window.ToulibreLive = {
